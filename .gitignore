@@ -66,6 +66,7 @@ coverage_analyzer/output/coverage_data/
 .cache/
 *.cache
 *.tmp
+cache/
 
 # Logs
 *.log

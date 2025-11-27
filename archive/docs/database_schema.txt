@@ -1,0 +1,283 @@
++--------------+-------------+
+
+| user     |       |
+
++--------------+-------------+
+
+| id (PK)   | integer   |
+
+| login    | varchar   |
+
+| followers  | integer   |
+
+| following  | integer   |
+
+| created_at  | timestamp  |
+
++--------------+-------------+
+
+
++--------------+-------------+
+
+| repository  |       |
+
++--------------+-------------+
+
+| id (PK)   | integer   |
+
+| url     | varchar   |
+
+| license   | varchar   |
+
+| full_name  | varchar   |
+
+| language   | varchar   |
+
+| stars    | integer   |
+
++--------------+-------------+
+
+
++--------------+-------------+
+
+| pull_request |       |
+
++--------------+-------------+
+
+| id (PK)   | integer   |
+
+| number    | integer   |
+
+| title    | varchar   |
+
+| body     | text    |
+
+| agent    | varchar   |
+
+| user_id (FK) | integer   |
+
+| state    | varchar   |
+
+| created_at  | timestamp  |
+
+| closed_at  | timestamp  |
+
+| merged_at  | timestamp  |
+
+| repo_id (FK) | integer   |
+
+| html_url   | varchar   |
+
++--------------+-------------+
+
+
++--------------+-------------+
+
+| issue    |       |
+
++--------------+-------------+
+
+| id (PK)   | integer   |
+
+| number    | integer   |
+
+| title    | varchar   |
+
+| body     | text    |
+
+| user     | varchar   |
+
+| state    | varchar   |
+
+| created_at  | timestamp  |
+
+| closed_at  | timestamp  |
+
+| html_url   | varchar   |
+
++--------------+-------------+
+
+
++----------------+-------------+
+
+| related_issue |       |
+
++----------------+-------------+
+
+| pr_id (FK)   | integer   |
+
+| id (FK)    | integer   |
+
+| source     | varchar   |
+
++----------------+-------------+
+
++-------------+-------------+
+
+| pr_commits |       |
+
++-------------+-------------+
+
+| sha (PK)  | varchar   |
+
+| pr_id (FK) | integer   |
+
+| author   | varchar   |
+
+| committer  | varchar   |
+
+| message   | text    |
+
++-------------+-------------+
+
+
++-------------------------+-------------+
+
+| pr_commit_details    |       |
+
++-------------------------+-------------+
+
+| sha (FK)        | varchar   |
+
+| pr_id (FK)       | integer   |
+
+| author         | varchar   |
+
+| committer        | varchar   |
+
+| message         | text    |
+
+| commit_stats_total   | integer   |
+
+| commit_stats_additions | integer   |
+
+| commit_stats_deletions | integer   |
+
+| filename (PK)      | varchar   |
+
+| status         | varchar   |
+
+| additions        | integer   |
+
+| deletions        | integer   |
+
+| changes         | integer   |
+
+| patch          | text    |
+
++-------------------------+-------------+
+
+
++----------------+-------------+
+
+| pr_reviews   |       |
+
++----------------+-------------+
+
+| id (PK)    | integer   |
+
+| pr_id (FK)   | integer   |
+
+| user_id (FK)  | integer   |
+
+| state     | varchar   |
+
+| submitted_at  | timestamp  |
+
+| body      | text    |
+
++----------------+-------------+
+
+
++-------------------------+-------------+
+
+| pr_review_comments   |       |
+
++-------------------------+-------------+
+
+| pull_request_review_id (FK) | integer  |
+
+| id (PK)         | integer   |
+
+| user          | varchar   |
+
+| diff_hunk        | varchar   |
+
+| path          | varchar   |
+
+| position        | integer   |
+
+| original_position    | integer   |
+
+| commit_id        | varchar   |
+
+| original_commit_id   | varchar   |
+
+| body          | text    |
+
+| pull_request_url    | varchar   |
+
+| created_at       | timestamp  |
+
+| updated_at       | timestamp  |
+
+| in_reply_to_id (FK)   | integer   |
+
++-------------------------+-------------+
+
+
++--------------+-------------+
+
+| pr_comments |       |
+
++--------------+-------------+
+
+| id (PK)   | integer   |
+
+| pr_id (FK)  | integer   |
+
+| user_id (FK) | integer   |
+
+| created_at  | timestamp  |
+
+| body     | text    |
+
++--------------+-------------+
+
+
++-------------+-------------+
+
+| pr_timeline |       |
+
++-------------+-------------+
+
+| pr_id (FK) | integer   |
+
+| event    | varchar   |
+
+| commit_id  | varchar   |
+
+| created_at | timestamp  |
+
+| actor    | varchar   |
+
+| assignee  | varchar   |
+
+| label    | varchar   |
+
+| message   | text    |
+
++-------------+-------------+
+
+
++---------------+-------------+
+
+| pr_task_type |       |
+
++---------------+-------------+
+
+| pr_id (PK)  | integer   |
+
+| type     | varchar   |
+
++---------------+-------------+

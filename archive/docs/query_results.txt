@@ -1,0 +1,192 @@
+================================================================================
+EXPLORAÇÃO: Tabela pull_request (Agentes IA)
+================================================================================
+
+Colunas: ['id', 'number', 'title', 'body', 'agent', 'user_id', 'user', 'state', 'created_at', 'closed_at', 'merged_at', 'repo_id', 'repo_url', 'html_url']
+
+Primeiras 3 linhas:
+           id  number                                              title  \
+0  3264933329    2911  Fix: Wait for all partitions in load_collectio...   
+1  3265118634       2                   ファイルパス参照を相対パスに統一し、doc/からdocs/に統一   
+2  3265640341      30        Add build staleness detection for debug CLI   
+
+                                                body        agent    user_id  \
+0  ## Summary\n\nFixes an issue where `load_colle...  Claude_Code  108661493   
+1  ## 背景\n\n現在、本プロジェクトにおいて以下のパス構成の不整合が生じています：\n\n...  Claude_Code   61827001   
+2  ## Summary\r\n\r\n  Implements comprehensive b...  Claude_Code       7475   
+
+         user   state            created_at             closed_at  \
+0  weiliu1031  closed  2025-07-26T02:59:01Z  2025-07-29T07:01:20Z   
+1  cm-kojimat  closed  2025-07-26T04:56:55Z  2025-07-26T22:12:24Z   
+2        MSch  closed  2025-07-26T13:31:19Z  2025-07-26T13:37:22Z   
+
+              merged_at     repo_id  \
+0                  None   191751505   
+1  2025-07-26T22:12:24Z  1025472321   
+2  2025-07-26T13:37:22Z   988488798   
+
+                                           repo_url  \
+0   https://api.github.com/repos/milvus-io/pymilvus   
+1  https://api.github.com/repos/classmethod/tsumiki   
+2    https://api.github.com/repos/steipete/Peekaboo   
+
+                                          html_url  
+0  https://github.com/milvus-io/pymilvus/pull/2911  
+1    https://github.com/classmethod/tsumiki/pull/2  
+2     https://github.com/steipete/Peekaboo/pull/30  
+
+
+Agentes IA encontrados:
+       agent  count
+OpenAI_Codex  21799
+     Copilot   4970
+       Devin   4827
+      Cursor   1541
+ Claude_Code    459
+
+
+
+================================================================================
+EXPLORAÇÃO: PRs de Agentes IA em Python - Por Agente
+================================================================================
+       agent  total_bot_prs  merged_bot_prs  closed_bot_prs  open_bot_prs  merge_rate_pct
+OpenAI_Codex           5209            4612             336           261           88.54
+       Devin           1069             389             650            30           36.39
+     Copilot            559             268             158           133           47.94
+      Cursor            254             147              79            28           57.87
+ Claude_Code            100              52              30            18           52.00
+
+
+Summary Statistics:
+Total PRs across all agents: 7191
+Total merged: 5468
+Total closed: 1253
+Total open: 470
+
+
+
+
+================================================================================
+QUERY 1A: BOTS IA - PRs com Mudanças em Arquivos de Teste (por NOME)
+================================================================================
+                          detection_method        agent  total_prs_with_test_changes  merged_prs  closed_prs  merged_pct  avg_test_files_modified  avg_lines_added  avg_lines_deleted  total_lines_added  total_lines_deleted
+By Name (test_*.py, *_test.py, tests/*.py) OpenAI_Codex                         1543        1332         122       86.33                     2.32           117.46              37.79           181247.0              58315.0
+By Name (test_*.py, *_test.py, tests/*.py)        Devin                          533         125         391       23.45                     3.19           261.81              72.40           139543.0              38588.0
+By Name (test_*.py, *_test.py, tests/*.py)      Copilot                          226         121          36       53.54                     7.14          1220.48             629.72           275828.0             142317.0
+By Name (test_*.py, *_test.py, tests/*.py)       Cursor                          104          63          30       60.58                     4.20           514.91             153.49            53551.0              15963.0
+By Name (test_*.py, *_test.py, tests/*.py)  Claude_Code                           58          31          19       53.45                     6.98          1064.52             364.45            61742.0              21138.0
+
+
+ 
+================================================================================
+QUERY 1B: BOTS IA - PRs com Mudanças em Arquivos com IMPORTS de Teste
+================================================================================
+                                     detection_method        agent  total_prs_with_test_changes  merged_prs  closed_prs  merged_pct  avg_test_files_modified  avg_lines_added  avg_lines_deleted  total_lines_added  total_lines_deleted
+By Imports (pytest, unittest, mock, hypothesis, nose) OpenAI_Codex                          780         665          68       85.26                     1.73            92.07              27.02            71814.0              21074.0
+By Imports (pytest, unittest, mock, hypothesis, nose)        Devin                          396          80         305       20.20                     2.13           212.27              58.35            84058.0              23106.0
+By Imports (pytest, unittest, mock, hypothesis, nose)      Copilot                          143          72          25       50.35                     3.11           525.42              84.42            75135.0              12072.0
+By Imports (pytest, unittest, mock, hypothesis, nose)       Cursor                           56          32          18       57.14                     2.73           514.39             140.30            28806.0               7857.0
+By Imports (pytest, unittest, mock, hypothesis, nose)  Claude_Code                           40          18          16       45.00                     3.95           945.83             340.83            37833.0              13633.0
+
+ 
+================================================================================
+QUERY 1C: BOTS IA - PRs com Mudanças em Testes (AMBOS MÉTODOS COMBINADOS)
+================================================================================
+       agent  total_prs_with_test_changes  merged_prs  closed_prs  merged_pct
+OpenAI_Codex                         1550        1337         123       86.26
+       Devin                          533         125         391       23.45
+     Copilot                          229         122          36       53.28
+      Cursor                          104          63          30       60.58
+ Claude_Code                           58          31          19       53.45
+
+
+
+================================================================================
+QUERY 2: COMPARAÇÃO DE MÉTODOS DE DETECÇÃO
+================================================================================
+
+Comparação por método:
+                   method        agent  total_prs_with_test_changes
+             By Name Only OpenAI_Codex                         1543
+             By Name Only        Devin                          533
+             By Name Only      Copilot                          226
+             By Name Only       Cursor                          104
+             By Name Only  Claude_Code                           58
+          By Imports Only OpenAI_Codex                          780
+          By Imports Only        Devin                          396
+          By Imports Only      Copilot                          143
+          By Imports Only       Cursor                           56
+          By Imports Only  Claude_Code                           40
+Combined (Name + Imports) OpenAI_Codex                         1550
+Combined (Name + Imports)        Devin                          533
+Combined (Name + Imports)      Copilot                          229
+Combined (Name + Imports)       Cursor                          104
+Combined (Name + Imports)  Claude_Code                           58
+
+
+Resumo agregado por método:
+                            sum   mean  count
+method                                       
+By Imports Only            1415  283.0      5
+By Name Only               2464  492.8      5
+Combined (Name + Imports)  2474  494.8      5
+
+
+ 
+================================================================================
+QUERY 3: TASK TYPES - Bots com Mudanças em Testes (Método Combinado)
+================================================================================
+       agent task_type  count
+ Claude_Code      feat     38
+ Claude_Code       fix     13
+ Claude_Code  refactor      3
+ Claude_Code      docs      2
+ Claude_Code      perf      1
+ Claude_Code      test      1
+     Copilot      feat    101
+     Copilot       fix     87
+     Copilot  refactor     22
+     Copilot      docs      7
+     Copilot      test      5
+     Copilot     build      4
+     Copilot     chore      2
+     Copilot      perf      1
+      Cursor      feat     52
+      Cursor       fix     25
+      Cursor  refactor     13
+      Cursor      test      7
+      Cursor      perf      3
+      Cursor     chore      2
+      Cursor      docs      2
+       Devin       fix    299
+       Devin      feat    162
+       Devin      docs     21
+       Devin      test     20
+       Devin  refactor     13
+       Devin     chore      9
+       Devin        ci      5
+       Devin      perf      2
+       Devin     build      1
+       Devin     other      1
+OpenAI_Codex      feat    684
+OpenAI_Codex      test    378
+OpenAI_Codex       fix    325
+OpenAI_Codex  refactor     78
+OpenAI_Codex      docs     45
+OpenAI_Codex     chore     14
+OpenAI_Codex     build     10
+OpenAI_Codex      perf      7
+OpenAI_Codex        ci      5
+OpenAI_Codex     style      4
+
+
+ 
+================================================================================
+QUERY 4: DISTRIBUIÇÃO DE LINHAS - Bots (Método Combinado)
+================================================================================
+       agent  num_prs  avg_additions  avg_deletions  stddev_additions  q1_additions  median_additions  q3_additions  min_additions  max_additions
+OpenAI_Codex     1550         129.45          43.39           1154.60          13.0              28.0          56.0            0.0        44877.0
+       Devin      533         266.18          78.46            607.28          52.0             103.0         222.0            0.0         6357.0
+     Copilot      229        1038.24         464.08           6339.31          76.0             200.0         467.0            0.0       112273.0
+      Cursor      104         509.03         160.42            780.18          58.0             245.0         543.0            0.0         4353.0
+ Claude_Code       58        1064.58         377.86           1871.97         104.0             379.0        1022.0            0.0        12749.0
