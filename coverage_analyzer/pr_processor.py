@@ -14,25 +14,23 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 from coverage_analyzer.config import (
-    CHECKPOINT_INTERVAL,
     CSV_COLUMNS,
     ERROR_MESSAGE_MAX_LENGTH,
     ERRORS_LOG,
     MIN_DISK_SPACE_GB,
     OUTPUT_CSV,
-    PROGRESS_LOG,
     STATUS_CHECKOUT_FAILED,
     STATUS_CLONE_FAILED,
     STATUS_COVERAGE_PARSE_FAILED,
     STATUS_DISK_SPACE_ERROR,
     STATUS_INSTALL_FAILED,
-    STATUS_PARSE_FAILED,
     STATUS_SUCCESS,
     STATUS_TEST_FAILED,
     STATUS_TEST_FILE_NOT_FOUND,
     STATUS_TIMEOUT,
 )
 from coverage_analyzer.coverage_runner import CoverageRunner
+from coverage_analyzer.diff_coverage import calculate_diff_coverage, DiffCoverageResult
 from coverage_analyzer.failure_diagnosis import diagnose_failure, diagnosis_to_json
 from coverage_analyzer.git_manager import GitRepositoryManager
 
@@ -181,6 +179,21 @@ class PRCoverageAnalyzer:
             logger.warning(f"Invalid PR metadata: {pr}")
             return 0
 
+        # Fetch all files changed in the PR (for diff-coverage calculation)
+        pr_files = None
+        if self.github_api:
+            try:
+                logger.info(f"📄 [PR FILES] Fetching files changed in PR #{pr_number}...")
+                pr_files = self.github_api.get_pr_files(repo_owner, repo_name, int(pr_number))
+                if pr_files:
+                    python_files = [f for f in pr_files if f.filename.endswith('.py')]
+                    logger.info(f"📄 [PR FILES] Found {len(pr_files)} files ({len(python_files)} Python files)")
+                else:
+                    logger.warning(f"📄 [PR FILES] Failed to fetch PR files")
+            except Exception as e:
+                logger.warning(f"📄 [PR FILES] Error fetching PR files: {e}")
+                pr_files = None
+
         # Ensure repo is in cache first
         clone_start = time.time()
         logger.info(f"🔄 [CLONE] Ensuring {repo_owner}/{repo_name} is cached...")
@@ -191,7 +204,7 @@ class PRCoverageAnalyzer:
             logger.error(f"❌ [CLONE] Failed to clone {repo_owner}/{repo_name} after {clone_time:.2f}s")
             for test_file in test_file_commits.keys():
                 result = self._build_result(
-                    pr, test_file, "created", 1, None, None, status=STATUS_CLONE_FAILED, retry_count=retry_count
+                    pr, test_file, "created", None, "", status=STATUS_CLONE_FAILED
                 )
                 self._append_result(result)
             return 0
@@ -208,7 +221,7 @@ class PRCoverageAnalyzer:
             logger.error(f"❌ [WORKING] Failed to create working copy for PR {pr_id}")
             for test_file in test_file_commits.keys():
                 result = self._build_result(
-                    pr, test_file, "created", 1, None, None, status=STATUS_CLONE_FAILED, retry_count=retry_count
+                    pr, test_file, "created", None, "", status=STATUS_CLONE_FAILED
                 )
                 self._append_result(result)
             return 0
@@ -229,7 +242,6 @@ class PRCoverageAnalyzer:
                             pr,
                             test_file_path,
                             file_status,
-                            seq_num,
                             before_sha,
                             after_sha,
                             status=STATUS_DISK_SPACE_ERROR,
@@ -237,44 +249,24 @@ class PRCoverageAnalyzer:
                         self._append_result(result)
                         continue
 
-                    # Analyze before commit (if exists)
-                    before_coverage = None
-                    if before_sha:
-                        checkout_start = time.time()
-                        logger.info(f"⬅️  [BEFORE] Checking out {before_sha[:8]} for {test_file_path}")
-                        if self.git_manager.checkout_commit(repo_path, before_sha):
-                            checkout_time = time.time() - checkout_start
-                            logger.info(f"✅ [BEFORE] Checkout done in {checkout_time:.2f}s")
-                            test_start = time.time()
-                            logger.info(f"🧪 [BEFORE] Running coverage at {before_sha[:8]}...")
-                            before_coverage, before_time = self._run_coverage_at_commit(
-                                repo_path, test_file_path, pr_id=pr_id
-                            )
-                            if before_coverage and before_coverage.get("status") == STATUS_SUCCESS:
-                                logger.info(f"✅ [BEFORE] Coverage: {before_coverage.get('after_coverage_percent', 'N/A')}%")
-                            else:
-                                logger.warning(f"⚠️  [BEFORE] Coverage failed: {before_coverage.get('status') if before_coverage else 'None'}")
-                        else:
-                            logger.warning(f"❌ [BEFORE] Failed to checkout {before_sha[:8]}")
-                        self.git_manager.cleanup_checkout(repo_path)
-
-                    # Analyze after commit
+                    # Analyze AFTER commit only (we only need diff-coverage of final state)
                     after_coverage = None
-                    after_time = 0
                     checkout_start = time.time()
-                    logger.info(f"➡️  [AFTER] Checking out {after_sha[:8]} for {test_file_path}")
+                    logger.info(f"➡️  [COVERAGE] Checking out {after_sha[:8]} for {test_file_path}")
                     if self.git_manager.checkout_commit(repo_path, after_sha):
                         checkout_time = time.time() - checkout_start
-                        logger.info(f"✅ [AFTER] Checkout done in {checkout_time:.2f}s")
-                        logger.info(f"🧪 [AFTER] Running coverage at {after_sha[:8]}...")
-                        after_coverage, after_time = self._run_coverage_at_commit(repo_path, test_file_path, pr_id=pr_id)
+                        logger.info(f"✅ [COVERAGE] Checkout done in {checkout_time:.2f}s")
+                        logger.info(f"🧪 [COVERAGE] Running coverage at {after_sha[:8]}...")
+                        after_coverage, after_time = self._run_coverage_at_commit(
+                            repo_path, test_file_path, pr_id=pr_id, pr_files=pr_files
+                        )
                         if after_coverage and after_coverage.get("status") == STATUS_SUCCESS:
-                            logger.info(f"✅ [AFTER] Coverage: {after_coverage.get('after_coverage_percent', 'N/A')}%")
+                            diff_pct = after_coverage.get("diff_coverage_percent", "N/A")
+                            logger.info(f"✅ [COVERAGE] Diff-coverage: {diff_pct}%")
                         else:
-                            logger.warning(f"⚠️  [AFTER] Coverage failed: {after_coverage.get('status') if after_coverage else 'None'}")
+                            logger.warning(f"⚠️  [COVERAGE] Failed: {after_coverage.get('status') if after_coverage else 'None'}")
                     else:
-                        logger.warning(f"❌ [AFTER] Failed to checkout {after_sha[:8]}")
-                        # Create a failure result for checkout failure
+                        logger.warning(f"❌ [COVERAGE] Failed to checkout {after_sha[:8]}")
                         checkout_diag = diagnose_failure(
                             status=STATUS_CHECKOUT_FAILED,
                             error_message=f"Failed to checkout commit {after_sha[:8]}",
@@ -297,10 +289,8 @@ class PRCoverageAnalyzer:
                         pr,
                         test_file_path,
                         file_status,
-                        seq_num,
                         before_sha,
                         after_sha,
-                        before_coverage=before_coverage,
                         after_coverage=after_coverage,
                     )
                     self._append_result(result)
@@ -313,7 +303,13 @@ class PRCoverageAnalyzer:
 
         return success_count
 
-    def _run_coverage_at_commit(self, repo_path: Path, test_file_path: str, pr_id: str = None) -> Tuple[Optional[Dict], float]:
+    def _run_coverage_at_commit(
+        self,
+        repo_path: Path,
+        test_file_path: str,
+        pr_id: str = None,
+        pr_files: List = None
+    ) -> Tuple[Optional[Dict], float]:
         """
         Run coverage for a test file at the current commit.
         
@@ -321,6 +317,7 @@ class PRCoverageAnalyzer:
             repo_path: Path to repository.
             test_file_path: Path to test file.
             pr_id: PR ID for logging purposes.
+            pr_files: List of files changed in the PR (for diff-coverage calculation).
         
         Returns:
             Tuple of (coverage_result_dict, execution_time_seconds).
@@ -392,9 +389,6 @@ class PRCoverageAnalyzer:
                     "python_version_used": used_py,
                     "test_framework_detected": detected_fw,
                     "test_framework_used": used_fw,
-                    "venv_creation_time_seconds": venv_time,
-                    "installed_packages_log": str(runner.freeze_log_path) if runner.freeze_log_path else "",
-                    "install_log": str(runner.install_log_path) if runner.install_log_path else "",
                     "execution_time_seconds": time.time() - start_time,
                 }, time.time() - start_time
             install_time = time.time() - install_start
@@ -446,35 +440,58 @@ class PRCoverageAnalyzer:
                     "python_version_used": used_py,
                     "test_framework_detected": detected_fw,
                     "test_framework_used": used_fw,
-                    "venv_creation_time_seconds": venv_time,
-                    "install_time_seconds": install_time,
-                    "test_run_time_seconds": test_time,
-                    "installed_packages_log": str(runner.freeze_log_path) if runner.freeze_log_path else "",
-                    "install_log": str(runner.install_log_path) if runner.install_log_path else "",
                     "execution_time_seconds": time.time() - start_time,
                 }, time.time() - start_time
 
-            # Build success result
-            return {
+            # Build success result with diff-coverage only
+            result_dict = {
                 "status": STATUS_SUCCESS,
-                "line_coverage_percent": coverage_data.get("line_coverage_percent", 0),
-                "branch_coverage_percent": coverage_data.get("branch_coverage_percent", 0),
-                "lines_covered": coverage_data.get("lines_covered", 0),
-                "total_lines": coverage_data.get("total_lines", 0),
-                "branches_covered": coverage_data.get("branches_covered", 0),
-                "total_branches": coverage_data.get("total_branches", 0),
                 "python_version_detected": detected_py,
                 "python_version_used": used_py,
                 "test_framework_detected": detected_fw,
                 "test_framework_used": used_fw,
                 "warnings": ",".join(warnings),
-                "venv_creation_time_seconds": venv_time,
-                "install_time_seconds": install_time,
-                "test_run_time_seconds": test_time,
-                "installed_packages_log": str(runner.freeze_log_path) if runner.freeze_log_path else "",
-                "install_log": str(runner.install_log_path) if runner.install_log_path else "",
                 "execution_time_seconds": time.time() - start_time,
-            }, time.time() - start_time
+            }
+            
+            # Calculate diff-coverage (the main metric for RQ)
+            if pr_files and coverage_data.get("files"):
+                try:
+                    logger.info(f"[DIFF-COV] Calculating diff-coverage for {len(pr_files)} PR files...")
+                    diff_result = calculate_diff_coverage(
+                        coverage_data,
+                        pr_files,
+                        repo_path=str(repo_path)
+                    )
+                    # Add diff-coverage metrics to result
+                    result_dict.update(diff_result.to_dict())
+                    logger.info(
+                        f"[DIFF-COV] ✅ Diff coverage: {diff_result.diff_coverage_percent:.1f}% "
+                        f"({diff_result.total_covered_lines}/{diff_result.total_changed_lines} lines)"
+                    )
+                except Exception as e:
+                    logger.warning(f"[DIFF-COV] Failed to calculate diff-coverage: {e}")
+                    # Set empty diff-coverage values on failure
+                    result_dict.update({
+                        "diff_coverage_percent": None,
+                        "diff_changed_lines": 0,
+                        "diff_covered_lines": 0,
+                        "diff_python_files": 0,
+                        "diff_files_with_coverage": 0,
+                        "diff_uncovered_files": "",
+                    })
+            else:
+                logger.warning("[DIFF-COV] No PR files or coverage data available")
+                result_dict.update({
+                    "diff_coverage_percent": None,
+                    "diff_changed_lines": 0,
+                    "diff_covered_lines": 0,
+                    "diff_python_files": 0,
+                    "diff_files_with_coverage": 0,
+                    "diff_uncovered_files": "",
+                })
+            
+            return result_dict, time.time() - start_time
 
         except Exception as e:
             logger.error(f"Exception in coverage run: {e}", exc_info=True)
@@ -500,13 +517,10 @@ class PRCoverageAnalyzer:
         pr: Dict,
         test_file_path: str,
         file_status: str,
-        seq_num: int,
         before_sha: Optional[str],
         after_sha: str,
-        before_coverage: Optional[Dict] = None,
         after_coverage: Optional[Dict] = None,
         status: Optional[str] = None,
-        retry_count: int = 0,
     ) -> Dict:
         """
         Build a result dictionary for CSV output.
@@ -515,13 +529,10 @@ class PRCoverageAnalyzer:
             pr: PR metadata.
             test_file_path: Test file path.
             file_status: "created" or "modified".
-            seq_num: Sequence number of modification.
             before_sha: Commit SHA before change (or None).
             after_sha: Commit SHA after change.
-            before_coverage: Coverage dict before change.
-            after_coverage: Coverage dict after change.
+            after_coverage: Coverage dict with diff-coverage metrics.
             status: Override status.
-            retry_count: Number of retry attempts.
         
         Returns:
             Dictionary ready for CSV output.
@@ -536,48 +547,21 @@ class PRCoverageAnalyzer:
             "pr_merged": pr.get("pr_merged", ""),  # true, false
             "test_file_path": test_file_path,
             "file_status": file_status,
-            "modification_sequence_number": seq_num,
             "before_commit_sha": before_sha or "",
             "after_commit_sha": after_sha or "",
             "timestamp": datetime.now().isoformat(),
-            "clone_retry_attempts": retry_count,
         }
 
-        # Add before coverage if available
-        if before_coverage:
-            result.update({
-                f"before_{k}": v for k, v in before_coverage.items()
-                if k not in ["status", "error_message", "warnings"]
-            })
-        else:
-            for col in CSV_COLUMNS:
-                if col.startswith("before_") and col not in result:
-                    result[col] = ""
-
-        # Add after coverage if available
+        # Add coverage data (diff-coverage metrics and environment info)
         if after_coverage:
-            result.update({
-                f"after_{k}": v for k, v in after_coverage.items()
-                if k not in ["status", "error_message", "warnings"]
-            })
-        else:
-            for col in CSV_COLUMNS:
-                if col.startswith("after_") and col not in result:
-                    result[col] = ""
-
-        # Compute deltas
-        if before_coverage and after_coverage and before_coverage.get("status") == STATUS_SUCCESS:
-            result["line_coverage_delta"] = (
-                after_coverage.get("line_coverage_percent", 0)
-                - before_coverage.get("line_coverage_percent", 0)
-            )
-            result["branch_coverage_delta"] = (
-                after_coverage.get("branch_coverage_percent", 0)
-                - before_coverage.get("branch_coverage_percent", 0)
-            )
+            for k, v in after_coverage.items():
+                # Skip internal fields
+                if k in ["status", "error_message", "warnings", "files", "failure_diagnosis"]:
+                    continue
+                result[k] = v
 
         # Set status, error, and diagnosis
-        result["status"] = status or after_coverage.get("status", STATUS_TEST_FAILED) if after_coverage else STATUS_TEST_FAILED
+        result["status"] = status or (after_coverage.get("status", STATUS_TEST_FAILED) if after_coverage else STATUS_TEST_FAILED)
         result["error_message"] = after_coverage.get("error_message", "") if after_coverage else ""
         result["warnings"] = after_coverage.get("warnings", "") if after_coverage else ""
         result["failure_diagnosis"] = after_coverage.get("failure_diagnosis", "") if after_coverage else ""

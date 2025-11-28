@@ -70,8 +70,11 @@ PROGRESS_LOG = OUTPUT_DIR / "progress.log"
 COVERAGE_DATA_DIR = OUTPUT_DIR / "coverage_data"
 LOGS_DIR = OUTPUT_DIR / "logs"  # Directory for detailed pip install and freeze logs
 
-# CSV columns
+# CSV columns - focused on diff-coverage (RQ: coverage of CODE CHANGES)
+# Removed global coverage metrics (before/after_line_coverage, branch_coverage, etc.)
+# as they don't answer the RQ about coverage of the changed code
 CSV_COLUMNS = [
+    # PR identification
     "pr_id",
     "pr_number",
     "repo_owner",
@@ -80,37 +83,28 @@ CSV_COLUMNS = [
     "pr_state",  # open, closed
     "pr_merged",  # true, false
     "test_file_path",
-    "file_status",
-    "modification_sequence_number",
+    "file_status",  # created, modified
     "before_commit_sha",
     "after_commit_sha",
-    "before_line_coverage_percent",
-    "after_line_coverage_percent",
-    "line_coverage_delta",
-    "before_branch_coverage_percent",
-    "after_branch_coverage_percent",
-    "branch_coverage_delta",
-    "lines_covered_before",
-    "lines_covered_after",
-    "total_lines",
-    "branches_covered_before",
-    "branches_covered_after",
-    "total_branches",
+    # Diff-coverage metrics (RQ: coverage of CODE CHANGES)
+    "diff_coverage_percent",      # % of changed lines covered by tests
+    "diff_changed_lines",         # Total lines added/modified in PR
+    "diff_covered_lines",         # How many changed lines are covered
+    "diff_python_files",          # Number of Python files changed in PR
+    "diff_files_with_coverage",   # Files that have coverage data
+    "diff_uncovered_files",       # List of files with 0% coverage
+    # Environment info
     "python_version_detected",
     "python_version_used",
     "test_framework_detected",
     "test_framework_used",
+    # Timing
     "execution_time_seconds",
-    "venv_creation_time_seconds",
-    "install_time_seconds",
-    "test_run_time_seconds",
-    "clone_retry_attempts",
+    # Status and diagnostics
     "status",
     "warnings",
     "error_message",
     "failure_diagnosis",  # JSON with detailed failure analysis
-    "installed_packages_log",  # Path to pip freeze log file
-    "install_log",  # Path to pip install log file
     "timestamp",
 ]
 

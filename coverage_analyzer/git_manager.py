@@ -15,7 +15,6 @@ from typing import Dict, Optional, Tuple
 from coverage_analyzer.config import (
     CACHE_DIR,
     CACHE_METADATA_FILE,
-    CLONE_TIMEOUT,
     MAX_CACHE_SIZE_GB,
     MAX_REPO_SIZE_GB,
     MIN_DISK_SPACE_GB,
@@ -170,15 +169,14 @@ class GitRepositoryManager:
         with self.semaphore:
             clone_url = f"https://github.com/{owner}/{repo}.git"
 
-            # Check repo size
-            logger.info(f"🔄 Cloning {clone_url} with {CLONE_TIMEOUT}s timeout...")
+            logger.info(f"🔄 Cloning {clone_url} (no timeout)...")
             clone_start = time.time()
             
             try:
                 # Perform full clone (not shallow) so all commits are available for checkout
+                # No timeout - allow large repos to complete
                 result = subprocess.run(
                     ["git", "clone", clone_url, str(repo_path)],
-                    timeout=CLONE_TIMEOUT,
                     capture_output=True,
                     text=True,
                     check=True,
@@ -217,15 +215,6 @@ class GitRepositoryManager:
 
                 logger.info(f"✨ Successfully cloned {repo_key} ({size_gb:.2f}GB)")
                 return repo_path, retry_count
-
-            except subprocess.TimeoutExpired:
-                logger.error(f"Clone timeout for {repo_key}")
-                if retry_count < RETRY_CLONE_ATTEMPTS:
-                    delay = RETRY_DELAYS[retry_count]
-                    logger.info(f"Retrying clone in {delay}s...")
-                    time.sleep(delay)
-                    return self.clone_repository(owner, repo, retry_count + 1)
-                return None, retry_count + 1
 
             except subprocess.CalledProcessError as e:
                 logger.error(f"Clone failed for {repo_key}: {e.stderr}")
@@ -267,9 +256,9 @@ class GitRepositoryManager:
             
             logger.info(f"🔄 [CHECKOUT] Fetching {sha[:8]} from origin...")
             fetch_start = time.time()
+            # No timeout for fetch - allow large operations to complete
             subprocess.run(
                 ["git", "-C", str(repo_path), "fetch", "origin", sha],
-                timeout=CLONE_TIMEOUT,
                 capture_output=True,
                 text=True,
                 check=False,  # Don't fail if fetch doesn't find it

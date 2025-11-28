@@ -480,7 +480,8 @@ class CoverageRunner:
             python_exe: Path to Python executable in venv.
         
         Returns:
-            Dictionary with coverage metrics or None if failed.
+            Dictionary with coverage metrics including line-level data for diff-coverage.
+            The 'files' key contains per-file line-level coverage data.
         """
         try:
             # Generate JSON report
@@ -511,7 +512,7 @@ class CoverageRunner:
             with open(json_file) as f:
                 data = json.load(f)
 
-            # Extract metrics
+            # Extract summary metrics (project-wide)
             summary = data.get("totals", {})
             metrics = {
                 "line_coverage_percent": summary.get("percent_covered", 0),
@@ -522,7 +523,19 @@ class CoverageRunner:
                 "total_branches": summary.get("num_branches", 0) if INCLUDE_BRANCH_COVERAGE else 0,
             }
 
-            logger.info(f"Coverage metrics: {metrics}")
+            # Extract line-level data for diff-coverage calculation
+            # This is the key addition for RQ1
+            files_data = data.get("files", {})
+            metrics["files"] = {}
+            
+            for filepath, file_info in files_data.items():
+                metrics["files"][filepath] = {
+                    "executed_lines": file_info.get("executed_lines", []),
+                    "missing_lines": file_info.get("missing_lines", []),
+                    "excluded_lines": file_info.get("excluded_lines", []),
+                }
+            
+            logger.info(f"Coverage metrics: {metrics.get('line_coverage_percent', 0):.1f}% line coverage, {len(metrics['files'])} files")
             return metrics
 
         except Exception as e:
