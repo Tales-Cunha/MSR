@@ -80,6 +80,8 @@ CSV_COLUMNS = [
     "repo_owner",
     "repo_name",
     "html_url",
+    "agent",  # AI agent name (empty for human PRs)
+    "authorship_type",  # ai_only, coauthor, or empty for human
     "pr_state",  # open, closed
     "pr_merged",  # true, false
     "test_file_path",

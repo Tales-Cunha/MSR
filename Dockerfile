@@ -66,6 +66,7 @@ RUN mkdir -p /cache/pip /cache/repos /workspace
 COPY coverage_analyzer /app/coverage_analyzer
 COPY human /app/human
 COPY shared /app/shared
+COPY ai_agents /app/ai_agents
 
 # Add /app to Python path so coverage_analyzer module is found
 ENV PYTHONPATH=/app:$PYTHONPATH

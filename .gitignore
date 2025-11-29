@@ -86,3 +86,5 @@ yarn-error.log
 
 # Repository cache (local, not for version control)
 ~/.cache/coverage_analyzer/
+
+article/

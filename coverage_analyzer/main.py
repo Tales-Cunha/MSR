@@ -164,6 +164,7 @@ def process_pr_worker(
     input_csv_path: Path,
     output_dir: Path,
     use_docker: bool = False,
+    output_csv: Path = None,
 ) -> dict:
     """
     Worker function to process a single PR.
@@ -173,6 +174,7 @@ def process_pr_worker(
         input_csv_path: Path to input CSV (for API client).
         output_dir: Output directory path.
         use_docker: Whether to use Docker for execution.
+        output_csv: Path to output CSV file. Defaults to config OUTPUT_CSV.
     
     Returns:
         Dictionary with processing results.
@@ -236,7 +238,7 @@ def process_pr_worker(
 
         # Initialize analyzer
         logger.info(f"[STEP 5] Initializing PR analyzer...")
-        analyzer = PRCoverageAnalyzer(git_manager, github_api, dry_run=False)
+        analyzer = PRCoverageAnalyzer(git_manager, github_api, dry_run=False, output_csv=output_csv)
 
         # Analyze PR
         logger.info(f"[STEP 6] Starting analysis for {len(test_file_commits)} test files...")

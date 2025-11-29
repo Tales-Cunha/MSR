@@ -40,7 +40,7 @@ logger = logging.getLogger(__name__)
 class PRCoverageAnalyzer:
     """Analyzes test coverage changes across PR commits."""
 
-    def __init__(self, git_manager: GitRepositoryManager, github_api, dry_run: bool = False):
+    def __init__(self, git_manager: GitRepositoryManager, github_api, dry_run: bool = False, output_csv: Path = None):
         """
         Initialize PRCoverageAnalyzer.
         
@@ -48,10 +48,12 @@ class PRCoverageAnalyzer:
             git_manager: GitRepositoryManager instance.
             github_api: GitHubAPIClient instance.
             dry_run: If True, don't write outputs.
+            output_csv: Path to output CSV file. Defaults to OUTPUT_CSV from config.
         """
         self.git_manager = git_manager
         self.github_api = github_api
         self.dry_run = dry_run
+        self.output_csv = output_csv or OUTPUT_CSV
         self.output_lock = threading.Lock()
         self.stats = {
             "prs_processed": 0,
@@ -75,9 +77,9 @@ class PRCoverageAnalyzer:
             Set of (pr_id, test_file_path, after_commit_sha) tuples already processed.
         """
         existing = set()
-        if OUTPUT_CSV.exists():
+        if self.output_csv.exists():
             try:
-                with open(OUTPUT_CSV, "r") as f:
+                with open(self.output_csv, "r") as f:
                     reader = csv.DictReader(f)
                     for row in reader:
                         key = (row.get("pr_id", ""), row.get("test_file_path", ""), row.get("after_commit_sha", ""))
@@ -101,8 +103,8 @@ class PRCoverageAnalyzer:
         with self.output_lock:
             try:
                 # Write header if file doesn't exist
-                if not OUTPUT_CSV.exists():
-                    with open(OUTPUT_CSV, "w", newline="") as f:
+                if not self.output_csv.exists():
+                    with open(self.output_csv, "w", newline="") as f:
                         writer = csv.DictWriter(f, fieldnames=CSV_COLUMNS)
                         writer.writeheader()
 
@@ -110,7 +112,7 @@ class PRCoverageAnalyzer:
                 filtered_result = {col: result.get(col, "") for col in CSV_COLUMNS}
 
                 # Append result with file lock
-                with open(OUTPUT_CSV, "a", newline="") as f:
+                with open(self.output_csv, "a", newline="") as f:
                     fcntl.flock(f.fileno(), fcntl.LOCK_EX)
                     try:
                         writer = csv.DictWriter(f, fieldnames=CSV_COLUMNS)
@@ -543,6 +545,8 @@ class PRCoverageAnalyzer:
             "repo_owner": pr.get("repo_owner", "") or pr.get("owner", ""),
             "repo_name": pr.get("repo_name", "") or pr.get("repo", ""),
             "html_url": pr.get("html_url", ""),
+            "agent": pr.get("agent", ""),  # AI agent name (empty for human PRs)
+            "authorship_type": pr.get("authorship_type", ""),  # ai_only, coauthor, or empty
             "pr_state": pr.get("pr_state", ""),  # open, closed
             "pr_merged": pr.get("pr_merged", ""),  # true, false
             "test_file_path": test_file_path,
