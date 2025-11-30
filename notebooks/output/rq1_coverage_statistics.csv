@@ -1,0 +1,3 @@
+Dataset,N (PRs),Mean (%),Median (%),Std (%),Min (%),Max (%),Q10 (%),Q25 (%),Q75 (%),Q90 (%),PRs with >0% coverage,% with >0% coverage,PRs with >50% coverage,% with >50% coverage,PRs with 0% coverage,% with 0% coverage
+AI-Only,473,23.85,22.45,21.0,0.0,79.81,0.0,2.0,41.3,51.86,381,80.5,61,12.9,92,19.5
+Human,279,17.77,7.16,22.12,0.0,100.0,0.0,0.0,31.38,50.24,186,66.7,28,10.0,93,33.3

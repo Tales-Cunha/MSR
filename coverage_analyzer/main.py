@@ -408,6 +408,13 @@ Examples:
     # Create output directory
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
+    # Clean output CSV if not resuming
+    output_csv_path = args.output_dir / OUTPUT_CSV.name
+    if not args.resume and output_csv_path.exists():
+        logger.info(f"🧹 Cleaning existing output CSV (resume=False): {output_csv_path}")
+        output_csv_path.unlink()
+        logger.info(f"✅ Removed: {output_csv_path}")
+
     # Load PRs
     prs = load_input_csv(args.input, all_prs=args.all_prs)
     if not prs:

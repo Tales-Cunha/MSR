@@ -308,6 +308,19 @@ class GitRepositoryManager:
             if not cache_path:
                 return None
         
+        # Prune stale worktrees first to avoid accumulation
+        logger.info(f"🧹 [WORKING] Pruning stale worktrees for {repo_key}...")
+        try:
+            subprocess.run(
+                ["git", "-C", str(cache_path), "worktree", "prune"],
+                timeout=60,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except Exception as e:
+            logger.warning(f"⚠️  [WORKING] Worktree prune failed: {e}")
+        
         # Fetch all branches and refs to ensure we have all commits
         logger.info(f"📥 [WORKING] Fetching latest refs for {repo_key}...")
         try:
@@ -433,6 +446,13 @@ class GitRepositoryManager:
                             timeout=60,
                             capture_output=True,
                             check=False,  # Don't fail if not a worktree
+                        )
+                        # Also prune stale worktrees to clean up orphaned entries
+                        subprocess.run(
+                            ["git", "-C", str(cache_path), "worktree", "prune"],
+                            timeout=30,
+                            capture_output=True,
+                            check=False,
                         )
                     except Exception:
                         pass

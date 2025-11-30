@@ -59,8 +59,9 @@ ENV PIP_CACHE_DIR=/cache/pip
 ENV PIP_NO_INPUT=1
 ENV PYTHONUNBUFFERED=1
 
-# Create cache directories
-RUN mkdir -p /cache/pip /cache/repos /workspace
+# Create cache directories with proper permissions
+RUN mkdir -p /cache/pip /cache/repos /workspace && \
+    chmod -R 777 /cache
 
 # Copy project code into container
 COPY coverage_analyzer /app/coverage_analyzer
@@ -76,6 +77,17 @@ VOLUME /cache/pip
 VOLUME /workspace
 
 WORKDIR /workspace
+
+# Create entrypoint script that handles UID/GID mapping
+RUN echo '#!/bin/bash\n\
+set -e\n\
+# Ensure cache directories have correct permissions\n\
+if [ -d /cache/repos ]; then chmod -R 777 /cache/repos; fi\n\
+if [ -d /cache/pip ]; then chmod -R 777 /cache/pip; fi\n\
+# Execute the passed command\n\
+exec "$@"' > /entrypoint.sh && chmod +x /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

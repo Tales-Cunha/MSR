@@ -118,6 +118,7 @@ def run_coverage_analysis(
     output_csv: Path,
     workers: int = DEFAULT_WORKERS,
     use_docker: bool = False,
+    resume: bool = False,
 ) -> dict:
     """
     Run coverage analysis on a list of PRs.
@@ -127,6 +128,7 @@ def run_coverage_analysis(
         output_csv: Path to output CSV.
         workers: Number of parallel workers.
         use_docker: Whether to use Docker execution.
+        resume: If False, will delete existing output CSV to start fresh.
         
     Returns:
         Dictionary with summary statistics.
@@ -144,8 +146,15 @@ def run_coverage_analysis(
     # Ensure output directory exists
     output_csv.parent.mkdir(parents=True, exist_ok=True)
     
+    # Clean output CSV if not resuming
+    if not resume and output_csv.exists():
+        logger.info(f"🧹 Cleaning existing output CSV (resume=False): {output_csv}")
+        output_csv.unlink()
+        logger.info(f"✅ Removed: {output_csv}")
+    
     logger.info(f"Starting coverage analysis for {len(prs)} PRs with {workers} workers")
     logger.info(f"Output: {output_csv}")
+    logger.info(f"Resume: {resume}")
     
     try:
         with ProcessPoolExecutor(max_workers=workers) as executor:
@@ -260,6 +269,12 @@ Examples:
         action="store_true",
         help="Show what would be processed without running",
     )
+
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume from previous run (append to existing CSV instead of replacing)",
+    )
     
     args = parser.parse_args()
     
@@ -301,6 +316,7 @@ Examples:
                     output_csv,
                     workers=args.workers,
                     use_docker=args.use_docker,
+                    resume=args.resume,
                 )
                 print_summary(stats, "ai_only")
         else:
@@ -326,6 +342,7 @@ Examples:
                     output_csv,
                     workers=args.workers,
                     use_docker=args.use_docker,
+                    resume=args.resume,
                 )
                 print_summary(stats, "coauthor")
         else:
