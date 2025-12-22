@@ -1,0 +1,4 @@
+Dataset,Initial PRs,Repositories,Test File Observations,Success Rate (%),Final PRs,Retention Rate (%)
+AI-Only,537,87,856,85.9,474,85.9
+Coauthor,1765,191,2913,82.9,1559,82.9
+Human,358,70,725,72.4,281,72.4

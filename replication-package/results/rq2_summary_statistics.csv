@@ -1,0 +1,11 @@
+metric,value
+total_test_files,255.0
+ai_only_n,87.0
+coauthor_n,85.0
+human_n,83.0
+golden_set_n,30.0
+fleiss_kappa,0.586277173913043
+unanimous_agreement_pct,76.66666666666667
+chi_square,12.683629502095284
+chi_square_df,6.0
+chi_square_p,0.048344263348587636

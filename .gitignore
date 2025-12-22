@@ -87,4 +87,50 @@ yarn-error.log
 # Repository cache (local, not for version control)
 ~/.cache/coverage_analyzer/
 
+# Article and archive folders (keep only in replication-package)
 article/
+replication-package/paper
+# Unnecessary folders (exploratory, intermediate, archived)
+archive/
+coauthorship_results/01_*.csv
+ai_agents/output/01_*.csv
+ai_agents/output/02_*.csv
+ai_agents/output/03_*.csv
+ai_agents/output/03b_*.csv
+ai_agents/output/05_*.csv
+ai_agents/output/06_*.csv
+ai_agents/output/ai_only_prs.csv
+ai_agents/output/coauthor_prs.csv
+ai_agents/output/all_ai_*.csv
+ai_agents/output/ai_only_for_github_api.csv
+ai_agents/output/coauthor_for_github_api.csv
+coverage_analyzer/output/logs/
+coverage_analyzer/output/*.log
+coverage_analyzer/output/*_progress.txt
+coverage_analyzer/output/coverage_data/
+notebooks/.ipynb_checkpoints/
+notebooks/output/.ipynb_checkpoints/
+notebooks/output/rq2/.ipynb_checkpoints/
+notebooks/test_coverage_analysis.ipynb
+notebooks/test_coverage_refined.ipynb
+notebooks/language_usage.ipynb
+notebooks/productivity.ipynb
+notebooks/rebalance_kits_testfiles.ipynb
+notebooks/load_AIDev.ipynb
+notebooks/output/evaluation_kit_participant_1.csv
+notebooks/output/evaluation_kit_participant_2.csv
+notebooks/output/evaluation_kit_participant_2_v2.csv
+notebooks/output/evaluation_kit_participant_3.csv
+notebooks/output/evaluation_kit_participant_3_v2.csv
+notebooks/output/golden_set_pr_numbers.csv
+notebooks/output/removed_testfiles_during_rebalancing.csv
+notebooks/output/ai_only_agent_stats.csv
+notebooks/output/coauthor_agent_stats.csv
+notebooks/output/rq2_results/*.pdf
+respostas_humanos/
+scripts/
+
+# Docker and shell scripts (keep only essential ones)
+run_in_docker.sh
+analyze.sh
+check_progress.sh
