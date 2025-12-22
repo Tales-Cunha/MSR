@@ -34,7 +34,7 @@ JOIN repository r ON pr.repo_url = r.url
 WHERE r.language = 'Python' AND pr.agent IS NOT NULL
 ```
 
-Result: **7,191 PRs** across 597 Python repositories
+Result: **7,190 PRs** across 597 Python repositories
 
 ### Step 2: Identify Bot/Agent Authors
 
@@ -89,24 +89,24 @@ def classify_pr(author_types: list) -> str:
 ### Summary
 | Type | Count | Percentage |
 |------|-------|------------|
-| AI-Only | 1,347 | 18.7% |
-| Coauthor | 5,843 | 81.3% |
+| AI-Only | 1,359 | 18.9% |
+| Coauthor | 5,831 | 81.1% |
 | **Total** | **7,190** | 100% |
 
 ### Breakdown by Agent
 
 | Agent | Total | AI-Only | Coauthor | Notes |
 |-------|-------|---------|----------|-------|
-| **Devin** | 1,069 | 826 (77%) | 243 (23%) | Autonomous agent, high AI-Only rate |
-| **Copilot** | 559 | 367 (66%) | 191 (34%) | Mix of agent and assisted |
-| **Cursor** | 254 | 152 (60%) | 102 (40%) | Cursor Agent mode |
-| **Claude_Code** | 100 | 2 (2%) | 98 (98%) | Mostly code assistance |
-| **OpenAI_Codex** | 5,209 | 0 (0%) | 5,209 (100%) | Pure assistance, human commits |
+| **OpenAI_Codex** | 5,209 | 11 (0.2%) | 5,198 (99.8%) | Pure assistance, human commits |
+| **Devin** | 1,069 | 826 (77.3%) | 243 (22.7%) | Autonomous agent, high AI-Only rate |
+| **Copilot** | 558 | 367 (65.8%) | 191 (34.2%) | Mix of agent and assisted |
+| **Cursor** | 254 | 152 (59.8%) | 102 (40.2%) | Cursor Agent mode |
+| **Claude_Code** | 100 | 3 (3.0%) | 97 (97.0%) | Mostly code assistance |
 
 ### Interpretation
 
-1. **Devin** is the most autonomous - 77% of PRs have only bot commits
-2. **OpenAI Codex** is purely assistive - 100% coauthored (humans commit AI-generated code)
+1. **Devin** is the most autonomous - 77.3% of PRs have only bot commits
+2. **OpenAI Codex** is almost purely assistive - 99.8% coauthored (humans commit AI-generated code)
 3. **Copilot/Cursor** have dual modes - some autonomous agent PRs, some assisted
 
 ## Pipeline Scripts
@@ -143,8 +143,8 @@ python ai_agents/extract_ai_prs.py
 5. Generate CSVs compatible with `human/` module
 
 **Outputs** (in `ai_agents/output/`):
-- `ai_only_prs.csv` - Full metadata for AI-Only PRs (1,347 PRs)
-- `coauthor_prs.csv` - Full metadata for Coauthored PRs (5,843 PRs)
+- `ai_only_prs.csv` - Full metadata for AI-Only PRs (1,359 PRs)
+- `coauthor_prs.csv` - Full metadata for Coauthored PRs (5,831 PRs)
 - `all_ai_prs_classified.csv` - Combined with classification
 - `ai_only_for_github_api.csv` - Minimal for API processing
 - `coauthor_for_github_api.csv` - Minimal for API processing
@@ -242,8 +242,63 @@ Contains paths, API settings, and test framework patterns.
 |--------|-----------|-------------|----------------|
 | Source | AIDev `human_pull_request` | AIDev `pull_request` (ai_only) | AIDev `pull_request` (coauthor) |
 | Commits | 100% human | 100% bot | Mixed |
-| Count | 1,402 (analyzed) | 1,347 | 5,843 |
+| Count | 1,402 (analyzed) | 1,359 | 5,831 |
 | Test Detection | GitHub API | GitHub API | GitHub API |
+
+## Complete Data Flow
+
+This section documents the complete data pipeline from the AIDev dataset to final coverage analysis.
+
+### Stage 1: AIDev Dataset → Python AI PRs
+
+```
+AIDev Dataset: 456,535 total PRs
+    ↓ Filter: language = 'Python' AND agent IS NOT NULL
+7,190 Python AI PRs (597 repositories)
+```
+
+### Stage 2: Classification by Commit Authors
+
+```
+7,190 Python AI PRs
+    ↓ Analyze commit authors (bot vs human patterns)
+AI-Only: 1,359 (18.9%) - 100% bot commits
+Coauthor: 5,831 (81.1%) - At least one human commit
+```
+
+### Stage 3: Test Presence Filter (GitHub API)
+
+```
+AI-Only: 1,359 PRs → 537 PRs with test files (39.5%)
+Coauthor: 5,831 PRs → 1,472 PRs with test files (25.2%)
+Human: 7,000+ sampled → 358 PRs with test files (matched to AI repos)
+─────────────────────────────────────────────────
+Total: 2,367 PRs with test file modifications
+```
+
+### Stage 4: Coverage Analysis (Docker + coverage.py)
+
+```
+AI-Only: 537 PRs → 474 successful (85.9% success rate)
+         856 test file observations → 735 final observations
+         
+Coauthor: 1,472 PRs → 1,292 successful (81.4% success rate)
+          2,419 test file observations → 1,968 final observations
+          
+Human: 358 PRs → 281 successful (72.4% success rate)
+       725 test file observations → 525 final observations
+─────────────────────────────────────────────────
+Total: 2,047 PRs analyzed, 3,228 test file observations
+```
+
+### Final Sample Summary
+
+| Dataset | Initial PRs | Repos | Test Observations | Success Rate | Final PRs |
+|---------|-------------|-------|-------------------|--------------|-----------|
+| AI-Only | 537 | 87 | 856 | 85.9% | 474 |
+| Coauthor | 1,472 | 155 | 2,419 | 81.4% | 1,292 |
+| Human | 358 | 70 | 725 | 72.4% | 281 |
+| **Total** | **2,367** | **312** | **4,000** | --- | **2,047** |
 
 ## Running the Full Experiment
 

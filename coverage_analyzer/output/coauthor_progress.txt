@@ -1,0 +1,4 @@
+Type: coauthor
+Started: qui 11 dez 2025 15:26:10 -03
+Log: coverage_analyzer/output/coauthor_execution.log
+[2025-12-11 15:26:10] Progress: 0 lines processed | Disk: 390G free

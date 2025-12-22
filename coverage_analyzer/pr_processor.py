@@ -203,12 +203,16 @@ class PRCoverageAnalyzer:
         clone_time = time.time() - clone_start
 
         if not cache_path:
-            logger.error(f"❌ [CLONE] Failed to clone {repo_owner}/{repo_name} after {clone_time:.2f}s")
-            for test_file in test_file_commits.keys():
-                result = self._build_result(
-                    pr, test_file, "created", None, "", status=STATUS_CLONE_FAILED
-                )
-                self._append_result(result)
+            clone_error_msg = f"Failed to clone repository {repo_owner}/{repo_name} after {retry_count} retries in {clone_time:.2f}s"
+            logger.error(f"❌ [CLONE] {clone_error_msg}")
+            for test_file, commits_list in test_file_commits.items():
+                for seq_num, file_status, before_sha, after_sha in commits_list:
+                    result = self._build_result(
+                        pr, test_file, file_status, before_sha, after_sha or "",
+                        status=STATUS_CLONE_FAILED,
+                        error_message=clone_error_msg,
+                    )
+                    self._append_result(result)
             return 0
 
         logger.info(f"✅ [CLONE] Cache ready in {clone_time:.2f}s")
@@ -220,12 +224,16 @@ class PRCoverageAnalyzer:
         working_time = time.time() - working_start
         
         if not repo_path:
-            logger.error(f"❌ [WORKING] Failed to create working copy for PR {pr_id}")
-            for test_file in test_file_commits.keys():
-                result = self._build_result(
-                    pr, test_file, "created", None, "", status=STATUS_CLONE_FAILED
-                )
-                self._append_result(result)
+            working_error_msg = f"Failed to create working copy for {repo_owner}/{repo_name} PR {pr_id} after {working_time:.2f}s"
+            logger.error(f"❌ [WORKING] {working_error_msg}")
+            for test_file, commits_list in test_file_commits.items():
+                for seq_num, file_status, before_sha, after_sha in commits_list:
+                    result = self._build_result(
+                        pr, test_file, file_status, before_sha, after_sha or "",
+                        status=STATUS_CLONE_FAILED,
+                        error_message=working_error_msg,
+                    )
+                    self._append_result(result)
             return 0
         
         logger.info(f"✅ [WORKING] Working copy ready in {working_time:.2f}s")
@@ -523,6 +531,7 @@ class PRCoverageAnalyzer:
         after_sha: str,
         after_coverage: Optional[Dict] = None,
         status: Optional[str] = None,
+        error_message: Optional[str] = None,
     ) -> Dict:
         """
         Build a result dictionary for CSV output.
@@ -535,6 +544,7 @@ class PRCoverageAnalyzer:
             after_sha: Commit SHA after change.
             after_coverage: Coverage dict with diff-coverage metrics.
             status: Override status.
+            error_message: Override error message.
         
         Returns:
             Dictionary ready for CSV output.
@@ -566,7 +576,7 @@ class PRCoverageAnalyzer:
 
         # Set status, error, and diagnosis
         result["status"] = status or (after_coverage.get("status", STATUS_TEST_FAILED) if after_coverage else STATUS_TEST_FAILED)
-        result["error_message"] = after_coverage.get("error_message", "") if after_coverage else ""
+        result["error_message"] = error_message or (after_coverage.get("error_message", "") if after_coverage else "")
         result["warnings"] = after_coverage.get("warnings", "") if after_coverage else ""
         result["failure_diagnosis"] = after_coverage.get("failure_diagnosis", "") if after_coverage else ""
 

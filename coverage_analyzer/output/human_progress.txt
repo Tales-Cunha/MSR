@@ -1,0 +1,4 @@
+Type: human
+Started: qui 11 dez 2025 08:20:31 -03
+Log: coverage_analyzer/output/human_execution.log
+[2025-12-11 08:20:31] Progress: 0 lines processed | Disk: 390G free

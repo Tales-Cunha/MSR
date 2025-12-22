@@ -43,18 +43,22 @@ def get_output_paths():
     # Check if running in Docker by looking for /workspace
     if Path("/workspace").exists() and Path("/app").exists():
         # Inside Docker
-        input_dir = Path("/app/ai_agents/output")
+        ai_input_dir = Path("/app/ai_agents/output")
+        human_input_dir = Path("/app/human/output")
         output_dir = Path("/workspace/coverage_analyzer/output")
     else:
         # Local execution
-        input_dir = AI_AGENTS_OUTPUT_DIR
+        ai_input_dir = AI_AGENTS_OUTPUT_DIR
+        human_input_dir = Path(__file__).parent.parent / "human" / "output"
         output_dir = COVERAGE_OUTPUT_DIR
     
     return {
-        "ai_only_input": input_dir / "ai_only_prs_test_detection.csv",
-        "coauthor_input": input_dir / "coauthor_prs_test_detection.csv",
+        "ai_only_input": ai_input_dir / "ai_only_prs_test_detection.csv",
+        "coauthor_input": ai_input_dir / "coauthor_prs_test_detection.csv",
+        "human_input": human_input_dir / "human_prs_test_detection.csv",
         "ai_only_output": output_dir / "ai_only_coverage_analysis.csv",
         "coauthor_output": output_dir / "coauthor_coverage_analysis.csv",
+        "human_output": output_dir / "human_coverage_analysis.csv",
     }
 
 # Legacy variables for compatibility
@@ -232,14 +236,17 @@ Examples:
   # Run all Coauthor PRs
   python -m ai_agents.run_coverage --type coauthor --workers 6
 
-  # Run both types
+  # Run Human PRs
+  python -m ai_agents.run_coverage --type human --workers 6
+
+  # Run all types (ai_only, coauthor, and human)
   python -m ai_agents.run_coverage --type all --workers 6
         """,
     )
     
     parser.add_argument(
         "--type",
-        choices=["ai_only", "coauthor", "all"],
+        choices=["ai_only", "coauthor", "human", "all"],
         default="ai_only",
         help="Which PR type to process (default: ai_only)",
     )
@@ -347,6 +354,32 @@ Examples:
                 print_summary(stats, "coauthor")
         else:
             print(f"⚠️  Coauthor input not found: {input_csv}")
+    
+    if args.type in ["human", "all"]:
+        input_csv = paths["human_input"]
+        output_csv = paths["human_output"]
+        
+        if input_csv.exists():
+            print(f"\n📂 Loading Human PRs from: {input_csv}")
+            prs = load_and_prepare_prs(input_csv, args.limit)
+            
+            if args.dry_run:
+                print(f"   [DRY-RUN] Would process {len(prs)} PRs")
+                for pr in prs[:5]:
+                    print(f"     - PR#{pr['pr_number']}: {pr['repo_owner']}/{pr['repo_name']}")
+                if len(prs) > 5:
+                    print(f"     ... and {len(prs) - 5} more")
+            else:
+                stats = run_coverage_analysis(
+                    prs,
+                    output_csv,
+                    workers=args.workers,
+                    use_docker=args.use_docker,
+                    resume=args.resume,
+                )
+                print_summary(stats, "human")
+        else:
+            print(f"⚠️  Human input not found: {input_csv}")
     
     print("\n✅ Done!\n")
 

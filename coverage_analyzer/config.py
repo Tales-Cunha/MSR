@@ -44,9 +44,9 @@ TEST_TIMEOUT = 600
 # Concurrency and resource limits
 DEFAULT_WORKERS = 4
 DEFAULT_CLONE_SEMAPHORE = 8  # 2x worker count
-MAX_CACHE_SIZE_GB = 50
-MIN_DISK_SPACE_GB = 10
-MAX_REPO_SIZE_GB = 5
+MAX_CACHE_SIZE_GB = 100
+MIN_DISK_SPACE_GB = 20
+MAX_REPO_SIZE_GB = 10
 
 # Framework detection priority
 FRAMEWORK_PRIORITY = ["pytest", "unittest", "nose", "hypothesis"]

@@ -1,6 +1,6 @@
-Metric,AI-Only,Human
-Mean Coverage,19.96%,13.08%
-Median Coverage,15.97%,2.82%
-Std Dev,19.37%,18.24%
-PRs with >0% Coverage,381 (80.4%),186 (66.2%)
-Total PRs,474,281
+Metric,AI-Only,Coauthor,Human
+Mean Coverage,19.96%,17.35%,13.09%
+Median Coverage,15.97%,5.17%,2.82%
+Std Dev,19.37%,23.61%,18.25%
+PRs with >0% Coverage,381 (80.4%),971 (62.3%),186 (66.2%)
+Total PRs,474,1559,281
